@@ -77,6 +77,8 @@ export class Build {
   private ghosts: THREE.LineSegments[] = [];
   private edgeGeo = new Map<string, THREE.EdgesGeometry>();
   private rings: THREE.Mesh[] = [];
+  private contacts: THREE.Mesh[] = [];
+  private contactMat: THREE.MeshBasicMaterial;
   private prevPos: THREE.Vector3[] = [];
   private tmpM = new THREE.Matrix4();
   private tmpV = new THREE.Vector3();
@@ -188,6 +190,33 @@ export class Build {
       this.robots.push(r);
       this.machines.add(r.root);
       this.prevPos.push(new THREE.Vector3());
+    }
+
+    // Contact shade under each robot, for light too low to ground them.
+    const blob = document.createElement("canvas");
+    blob.width = blob.height = 64;
+    const bg = blob.getContext("2d")!;
+    const grad = bg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, "#fff");
+    grad.addColorStop(0.55, "#777");
+    grad.addColorStop(1, "#000");
+    bg.fillStyle = grad;
+    bg.fillRect(0, 0, 64, 64);
+    this.contactMat = new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      alphaMap: new THREE.CanvasTexture(blob),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const blobGeo = new THREE.PlaneGeometry(0.36, 0.3);
+    blobGeo.rotateX(-Math.PI / 2);
+    for (const r of this.robots) {
+      const m = new THREE.Mesh(blobGeo, this.contactMat);
+      m.position.y = 0.0012;
+      m.renderOrder = 2;
+      r.root.add(m);
+      this.contacts.push(m);
     }
 
     this.group.add(this.machines);
@@ -326,7 +355,12 @@ export class Build {
    * brick's resting transform (used to lift bricks into the graph). */
   brickOverride: ((ref: { node: JNode; pos: THREE.Vector3; quat: THREE.Quaternion }, out: THREE.Matrix4) => boolean) | null = null;
 
-  update(tau: number, opts: { lines: number } = { lines: 1 }): BuildSnapshot {
+  /** `finale` (0..1): with the work done, each robot in turn swings round to
+   * face the glazed wall and lifts its cameras to the light. */
+  update(tau: number, opts: { lines: number; finale?: number; contact?: number } = { lines: 1 }): BuildSnapshot {
+    const finale = opts.finale ?? 0;
+    this.contactMat.opacity = opts.contact ?? 0;
+    for (const c of this.contacts) c.visible = this.contactMat.opacity > 0.01;
     const lp = this.linePos;
     lp.fill(0);
     for (const g of this.ghosts) g.visible = false;
@@ -354,9 +388,14 @@ export class Build {
       r.setStatus(status);
 
       if (!job) {
-        this.place(r, from.pos, from.heading);
-        lerpPose(POSES.travel, POSES.travel, 0, this.pose);
+        const k = off ? 0 : smooth(clamp01(finale * 2.2 - w * 0.22));
+        // Forward is +X at heading 0, which is the glazed wall. Turn the
+        // short way round.
+        const turn = Math.atan2(Math.sin(-from.heading), Math.cos(-from.heading));
+        this.place(r, from.pos, from.heading + turn * k);
+        lerpPose(POSES.travel, POSES.look, k, this.pose);
         r.setPose(this.pose);
+        r.setStatus(status + 1.2 * k);
         r.setGrip(1);
         continue;
       }

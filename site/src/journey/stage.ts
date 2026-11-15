@@ -11,6 +11,7 @@ import {
   VignetteEffect,
 } from "postprocessing";
 import type { Tier } from "../perf/tier";
+import { GradeEffect, VolumeEffect, type Air } from "./atmosphere";
 
 /** Renderer, camera and the post stack. The rest of the journey only sees
  * `render()`, `resize()` and a few look parameters, so the renderer can be
@@ -25,7 +26,9 @@ export interface Stage {
   lensShift: number;
   setDpr(dpr: number): void;
   maxDpr: number;
-  setLook(look: { bloom: number; vignette: number; exposure: number }): void;
+  setLook(look: { bloom: number; vignette: number; exposure: number; contrast?: number; warm?: number }): void;
+  /** Light in the hall's air for this frame; null outside the hall. */
+  setAir(air: Air | null, time: number): void;
   resize(): void;
   render(scene?: THREE.Scene): void;
 }
@@ -58,6 +61,8 @@ export function createStage(canvas: HTMLCanvasElement, tier: Tier): Stage {
   let bloom: BloomEffect | null = null;
   let vignette: VignetteEffect | null = null;
   let tone: ToneMappingEffect | null = null;
+  let volume: VolumeEffect | null = null;
+  let grade: GradeEffect | null = null;
   if (usePost) {
     composer = new EffectComposer(renderer, {
       frameBufferType: THREE.HalfFloatType,
@@ -76,7 +81,9 @@ export function createStage(canvas: HTMLCanvasElement, tier: Tier): Stage {
     tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
     const noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: true });
     noise.blendMode.opacity.value = 0.05;
-    composer.addPass(new EffectPass(camera, bloom, tone, vignette, noise));
+    volume = new VolumeEffect(camera, tier === "high" ? 28 : 14);
+    grade = new GradeEffect();
+    composer.addPass(new EffectPass(camera, volume, bloom, tone, grade, vignette, noise));
   }
 
   let exposure = 1;
@@ -92,11 +99,15 @@ export function createStage(canvas: HTMLCanvasElement, tier: Tier): Stage {
       renderer.setPixelRatio(dpr);
       stage.resize();
     },
-    setLook({ bloom: b, vignette: v, exposure: e }) {
+    setLook({ bloom: b, vignette: v, exposure: e, contrast = 0.35, warm = 0 }) {
       exposure = e;
       if (bloom) bloom.intensity = b;
       if (vignette) vignette.darkness = v;
+      grade?.set(contrast, warm);
       renderer.toneMappingExposure = e;
+    },
+    setAir(air, time) {
+      volume?.set(air, time);
     },
     resize() {
       const w = canvas.clientWidth || innerWidth;

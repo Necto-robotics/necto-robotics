@@ -27,10 +27,14 @@ const T = {
   daylight: curve([[0, 1], [0.92, 1], [1.08, 0], [2.92, 0], [3.08, 1], [3.92, 1], [4.08, 0], [5.985, 0], [6, 1]]),
   studio: curve([[0.92, 0], [1.08, 1], [2.92, 1], [3.08, 0]]),
   explode: curve([[2.1, 0], [2.44, 1], [2.68, 1], [2.9, 0]]),
-  dusk: curve([[6, 0], [6.1, 0.5], [6.8, 0.85]]),
+  /** The closing chapter: the sun clears the horizon inside the turn, with
+   * no copy in view; `glory` is the rest, as it climbs and the hall fills. */
+  dawn: curve([[5.985, 0], [6.1, 1]]),
+  glory: curve([[6.06, 0], [7, 1]]),
+  finale: curve([[6.12, 0], [6.6, 1]]),
   lines: curve([[3, 0], [3.14, 1], [3.86, 1], [3.94, 0]]),
   graph: curve([[3.9, 0], [4.36, 1], [4.86, 1], [4.95, 0]]),
-  blackout: curve([[4.84, 0], [4.95, 1], [5.05, 0], [5.92, 0], [5.97, 1], [6.01, 1], [6.08, 0]]),
+  blackout: curve([[4.84, 0], [4.95, 1], [5.05, 0], [5.9, 0], [5.96, 1], [5.985, 1], [6.04, 0]]),
   hud: (u: number) => (u > 3.1 && u < 3.9 ? 1 : 0),
   drift: curve([[0, 1], [0.6, 0.4], [1.4, 0.6], [2.0, 0], [3.0, 0], [6.2, 0.6]]),
   /** Where the reader may take the camera: the dwell shots, never a turn. */
@@ -39,7 +43,7 @@ const T = {
     [3.12, 0], [3.3, 1], [3.8, 1], [3.92, 0],
     [4.3, 0], [4.45, 1], [4.86, 1], [4.95, 0],
     [5.15, 0], [5.35, 1], [5.8, 1], [5.94, 0],
-    [6.05, 0], [6.2, 1],
+    [6.12, 0], [6.3, 1],
   ]),
 };
 
@@ -263,11 +267,13 @@ export async function mountJourney(report: TierReport): Promise<void> {
       tau = ambientTau + (build.makespan - ambientTau) * k;
     }
 
+    const closing = u > 5.9;
+    const glory = T.glory(u);
     hall.setDaylight(day);
-    hall.setDusk(T.dusk(u));
+    hall.setDawn(closing ? T.dawn(u) : null, glory);
     hall.update(time);
 
-    const snap = build.update(tau, { lines: u < 1 ? 1 : T.lines(u) });
+    const snap = build.update(tau, { lines: u < 1 ? 1 : T.lines(u), finale: closing ? T.finale(u) : 0, contact: closing ? 0.6 : 0 });
     build.rollWheels();
     build.group.visible = u < 4.95 || u > 5.97;
     build.machines.visible = graphK < 0.05 && studio < 0.5;
@@ -288,9 +294,15 @@ export async function mountJourney(report: TierReport): Promise<void> {
     graph.update(u, time, graphK);
 
     // Environment and look
-    scene.environment = day > 0.4 || graphK > 0.5 ? envs.hall : envs.studio;
-    scene.environmentIntensity = day > 0.4 ? 0.85 : graphK > 0.5 ? 0.35 : 0.9 * studio + 0.1;
-    stage.setLook({ bloom: 0.18 + 0.55 * (1 - day), vignette: 0.28 + 0.25 * (1 - day), exposure: 1 });
+    if (closing) {
+      scene.environment = envs.dawn;
+      scene.environmentIntensity = 0.06 + 0.16 * T.dawn(u) + 0.5 * glory;
+      stage.setLook({ bloom: 0.45 + 0.2 * glory, vignette: 0.5 - 0.15 * glory, exposure: 1, contrast: 0.7, warm: T.dawn(u) });
+    } else {
+      scene.environment = day > 0.4 || graphK > 0.5 ? envs.hall : envs.studio;
+      scene.environmentIntensity = day > 0.4 ? 0.85 : graphK > 0.5 ? 0.35 : 0.9 * studio + 0.1;
+      stage.setLook({ bloom: 0.18 + 0.55 * (1 - day), vignette: 0.28 + 0.25 * (1 - day), exposure: 1, contrast: 0.3 + 0.3 * day });
+    }
 
     // Camera: the authored shot, then whatever the reader has turned it by.
     // Snap through the blackouts: the realm changes while the screen is dark.
@@ -312,6 +324,7 @@ export async function mountJourney(report: TierReport): Promise<void> {
       target = lunar.scene;
     }
 
+    stage.setAir(target === scene && hall.group.visible ? hall.air : null, time);
     stage.render(target);
     canvas.style.filter = blackout > 0.001 ? `brightness(${1 - blackout})` : "";
 
@@ -374,7 +387,7 @@ export async function mountJourney(report: TierReport): Promise<void> {
           ["ch-together", 3.62],
           ["ch-plan", 4.5],
           ["ch-beyond", 5.5],
-          ["ch-status", 6.3],
+          ["ch-status", 6.12],
         ];
         ensureLunar();
         while (!lunar) await new Promise((r) => setTimeout(r, 100));

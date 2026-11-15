@@ -26,6 +26,8 @@ export const POSES = {
   display: { yaw: -18, shoulder: -14, elbow: 112, wrist: 52, roll: 0 },
   /** Gripper down at the floor ahead of the base, for pick and place. */
   reach: { yaw: 0, shoulder: 42, elbow: 70, wrist: 66, roll: 0 },
+  /** Arm lifted, wrist cameras level: looking out, for the closing shot. */
+  look: { yaw: 0, shoulder: 8, elbow: 62, wrist: 20, roll: 0 },
   /** Straight up: the exported rest pose, used while exploded. */
   rest: { yaw: 0, shoulder: 0, elbow: 0, wrist: 0, roll: 0 },
 } satisfies Record<string, ArmPose>;

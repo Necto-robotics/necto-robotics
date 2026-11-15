@@ -89,10 +89,42 @@ export async function createLunar(opts: {
   const p = g.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)));
   g.computeVertexNormals();
-  const ground = new THREE.Mesh(
-    g,
-    new THREE.MeshStandardMaterial({ color: 0x8b8b8a, roughness: 0.97, metalness: 0 })
-  );
+  // Regolith is not one grey: broad maria-like patches and fine mottling.
+  const tint = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const z = p.getZ(i);
+    const v = 0.72 + 0.4 * fbm(x * 0.06 + 9, z * 0.06 - 4) + 0.12 * (vnoise(x * 1.7, z * 1.7) - 0.5);
+    tint[i * 3] = tint[i * 3 + 1] = tint[i * 3 + 2] = v;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(tint, 3));
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0x8b8b8a, roughness: 0.97, metalness: 0, vertexColors: true });
+  const ground = new THREE.Mesh(g, groundMat);
+
+  // Scattered rocks: under a low sun, each one throws a long shadow.
+  const ROCKS = opts.tier === "low" ? 120 : 320;
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x777776, roughness: 0.95, metalness: 0, flatShading: true });
+  const rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), rockMat, ROCKS);
+  {
+    const m = new THREE.Matrix4();
+    const e = new THREE.Euler();
+    const rq = new THREE.Quaternion();
+    const rs = new THREE.Vector3();
+    const rp = new THREE.Vector3();
+    for (let i = 0; i < ROCKS; i++) {
+      const a = hash(i, 7) * Math.PI * 2;
+      const r = 10.5 + Math.pow(hash(i, 8), 1.6) * 48;
+      const s = 0.05 + Math.pow(hash(i, 9), 4) * 0.4;
+      rp.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+      rp.y = height(rp.x, rp.z) + s * 0.25;
+      rs.set(s * (0.8 + hash(i, 10) * 0.6), s * (0.5 + hash(i, 11) * 0.4), s * (0.8 + hash(i, 12) * 0.6));
+      rq.setFromEuler(e.set(hash(i, 13) * 3, hash(i, 14) * 6, hash(i, 15) * 3));
+      rocks.setMatrixAt(i, m.compose(rp, rq, rs));
+    }
+  }
+  rocks.castShadow = shadows;
+  rocks.receiveShadow = shadows;
+  scene.add(rocks);
   ground.receiveShadow = shadows;
   scene.add(ground);
 
@@ -107,19 +139,45 @@ export async function createLunar(opts: {
   scene.add(new THREE.HemisphereLight(0x9aa0a8, 0x000000, 0.12));
 
   // Stars
+  // Many faint, a few bright, and a denser band across the sky.
+  const STARS = 5200;
   const starGeo = new THREE.BufferGeometry();
-  const sp = new Float32Array(2400 * 3);
-  for (let i = 0; i < 2400; i++) {
+  const sp = new Float32Array(STARS * 3);
+  const sm = new Float32Array(STARS);
+  const band = new THREE.Vector3(0.35, 0.5, -0.8).normalize();
+  const sv = new THREE.Vector3();
+  for (let i = 0; i < STARS; i++) {
     const th = hash(i, 1) * Math.PI * 2;
-    const ph = Math.acos(hash(i, 2) * 0.9 + 0.1 - 0.05);
-    sp[i * 3] = Math.sin(ph) * Math.cos(th) * 300;
-    sp[i * 3 + 1] = Math.cos(ph) * 300;
-    sp[i * 3 + 2] = Math.sin(ph) * Math.sin(th) * 300;
+    const ph = Math.acos(hash(i, 2) * 1.05 - 0.05);
+    sv.set(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th));
+    // Pull a third of them toward the band's great circle.
+    if (i % 3 === 0) sv.addScaledVector(band, -sv.dot(band) * (0.75 + 0.2 * hash(i, 5))).normalize();
+    sp[i * 3] = sv.x * 300;
+    sp[i * 3 + 1] = Math.abs(sv.y) * 300;
+    sp[i * 3 + 2] = sv.z * 300;
+    sm[i] = Math.pow(hash(i, 3), 7);
   }
   starGeo.setAttribute("position", new THREE.BufferAttribute(sp, 3));
-  scene.add(
-    new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, sizeAttenuation: false, transparent: true, opacity: 0.7 }))
+  starGeo.setAttribute("aMag", new THREE.BufferAttribute(sm, 1));
+  const stars = new THREE.Points(
+    starGeo,
+    new THREE.ShaderMaterial({
+      uniforms: { uDpr: { value: Math.min(devicePixelRatio, 2) } },
+      vertexShader: /* glsl */ `
+        attribute float aMag; uniform float uDpr; varying float vMag;
+        void main() { vMag = aMag;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = uDpr * (1.1 + 2.6 * aMag); }`,
+      fragmentShader: /* glsl */ `
+        varying float vMag;
+        void main() { float a = smoothstep(0.5, 0.05, length(gl_PointCoord - 0.5));
+          gl_FragColor = vec4(vec3(0.35 + 5.0 * vMag), a); }`,
+      transparent: true,
+      depthWrite: false,
+    })
   );
+  stars.frustumCulled = false;
+  scene.add(stars);
 
   // Crescent Earth, monochrome.
   const earth = new THREE.Mesh(
@@ -148,6 +206,30 @@ export async function createLunar(opts: {
   );
   earth.position.set(70, 34, -190);
   scene.add(earth);
+  // Its atmosphere: a thin lit limb, which is what makes it read as home.
+  const halo = new THREE.Mesh(
+    new THREE.SphereGeometry(9.5, 64, 48),
+    new THREE.ShaderMaterial({
+      uniforms: { uSun: (earth.material as THREE.ShaderMaterial).uniforms.uSun! },
+      vertexShader: /* glsl */ `
+        varying vec3 vN; varying vec3 vV;
+        void main(){ vec4 w = modelMatrix * vec4(position, 1.0);
+          vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz);
+          gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uSun; varying vec3 vN; varying vec3 vV;
+        void main(){
+          float rim = pow(max(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0), 2.2);
+          float lit = smoothstep(-0.25, 0.5, dot(vN, uSun));
+          gl_FragColor = vec4(vec3(1.6) * rim * lit, 1.0); }`,
+      side: THREE.BackSide,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  halo.position.copy(earth.position);
+  scene.add(halo);
 
   // The structure: a ring of modules in running bond, partly complete.
   const RING_R = 6;
@@ -191,6 +273,16 @@ export async function createLunar(opts: {
       scene.add(l);
     });
 
+  // A light left on inside the ring: the one lit thing on the plain that
+  // is not the sun's doing.
+  const lamp = new THREE.PointLight(0xffffff, 0, 16, 1.6);
+  lamp.position.set(0, 1.5, 0);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 1.5, 8), modMat);
+  mast.position.set(0, 0.7, 0);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9, 9) }));
+  bulb.position.copy(lamp.position);
+  scene.add(lamp, mast, bulb);
+
   // Robots, scaled up: each carries a module around the ring toward the arc.
   const SCALE = 4.4;
   const N = opts.tier === "low" ? 8 : 14;
@@ -218,6 +310,7 @@ export async function createLunar(opts: {
     scene,
     update(_u, time, _dt, _camera, reduced) {
       const t = reduced ? 0 : time;
+      lamp.intensity = 15 + 1.5 * Math.sin(t * 0.7);
       robots.forEach((b, i) => {
         const radius = RING_R + 2.6 + b.lane * 1.6;
         const a = b.phase * Math.PI * 2 + t * (0.025 + b.lane * 0.006) * (i % 2 ? 1 : -1);

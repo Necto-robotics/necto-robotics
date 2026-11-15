@@ -35,9 +35,13 @@ export const CAMERA_KEYS: CamKey[] = [
   // 05 Beyond the arena (lunar realm coordinates).
   { u: 4.96, pos: [-26, 7.5, 34], look: [0, 1.5, 0], fov: 30 },
   { u: 5.5, pos: [-17, 4.2, 22], look: [0, 1.2, 0], fov: 30 },
-  { u: 5.94, pos: [-9, 2.6, 14], look: [0, 1.0, 0], fov: 30 },
-  // 06 Close: the hall at dusk, the finished model.
-  { u: 5.98, pos: [1.25, 0.5, 1.75], look: [0, 0.2, 0], fov: 30 },
-  { u: 6.6, pos: [2.3, 0.85, 3.1], look: [0, 0.24, 0], fov: 32 },
-  { u: 7.0, pos: [3.1, 1.15, 4.2], look: [0, 0.3, 0], fov: 32 },
+  // ...and at the end the camera lifts from the work to the Earth.
+  { u: 5.8, pos: [-11, 2.6, 16.5], look: [0, 1.6, 0], fov: 30 },
+  { u: 5.94, pos: [-9.5, 2.0, 14.5], look: [7, 6.5, -16], fov: 30 },
+  // 06 Close: first light. Low behind the robots, into the sun through the
+  // glazed wall; then a slow crane up and back as the hall fills.
+  { u: 5.98, pos: [-2.5, 0.3, 0.75], look: [0.4, 0.4, -0.05], fov: 30 },
+  { u: 6.3, pos: [-3.0, 0.48, 0.9], look: [0.6, 0.5, -0.1], fov: 31 },
+  { u: 6.7, pos: [-4.1, 0.8, 1.25], look: [1.0, 0.9, -0.2], fov: 34 },
+  { u: 7.0, pos: [-4.7, 1.0, 1.4], look: [1.2, 1.25, -0.25], fov: 36 },
 ];

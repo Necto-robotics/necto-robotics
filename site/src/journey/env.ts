@@ -5,10 +5,12 @@ import * as THREE from "three";
  * reflect, so each mood gets its own set of softboxes:
  *   hall   - a bright overcast ceiling with long skylight strips
  *   studio - black, with one large key softbox, a strip rim and a floor kick
+ *   dawn   - a dim room with one low, wide source: the glazed wall at +X
  */
 export interface Environments {
   hall: THREE.Texture;
   studio: THREE.Texture;
+  dawn: THREE.Texture;
   dispose(): void;
 }
 
@@ -50,10 +52,17 @@ export function createEnvironments(renderer: THREE.WebGLRenderer): Environments 
   studio.add(place(panel(0.4, 5, 3), [4, 1.5, -5]));
   studio.add(place(panel(8, 8, 0.12), [0, -3, 0], [0, -10, 0]));
 
+  const dawn = new THREE.Scene();
+  dawn.add(roomShell(0x101010));
+  dawn.add(place(panel(11, 1.6, 7), [9, 0.9, 0]));
+  dawn.add(place(panel(11, 4, 1.1), [9, 3.6, 0]));
+  dawn.add(place(panel(30, 30, 0.1), [0, -3, 0], [0, -10, 0]));
+
   const hallTex = pmrem.fromScene(hall, 0.02).texture;
   const studioTex = pmrem.fromScene(studio, 0.02).texture;
+  const dawnTex = pmrem.fromScene(dawn, 0.02).texture;
   pmrem.dispose();
-  for (const s of [hall, studio]) {
+  for (const s of [hall, studio, dawn]) {
     s.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
@@ -64,7 +73,9 @@ export function createEnvironments(renderer: THREE.WebGLRenderer): Environments 
   return {
     hall: hallTex,
     studio: studioTex,
+    dawn: dawnTex,
     dispose() {
+      dawnTex.dispose();
       hallTex.dispose();
       studioTex.dispose();
     },
