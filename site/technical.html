@@ -157,7 +157,7 @@
       <span class="contribution-id">1.3.1</span>
       <div class="contribution-body">
       <h4>Dual-Layer CQRS Partitioning</h4>
-      <p>We decouple the physical, spatial truth of the assembly (represented by the Assembly Graph) from the transactional history of its construction (stored in the Event Log). This division allows workers to coordinate solely by exchanging lightweight delta updates rather than monolithic map structures.</p>
+      <p>We decouple the physical, spatial truth of the assembly (represented by the Assembly Graph) from the transactional history of its construction (stored in the Event Log). This division lets workers coordinate by exchanging delta updates alone.</p>
       </div>
       </div>
 
@@ -181,7 +181,7 @@
       <span class="contribution-id">1.3.4</span>
       <div class="contribution-body">
       <h4>Structured Machine Intent Objects</h4>
-      <p>We elevate node &ldquo;Notes&rdquo; from unstructured, human-readable strings to first-class, machine-readable intent objects. This enables robots to dynamically discover, interpret, and implement alternative plans, such as substituting materials on the fly, without human intervention or centralized rescheduling.</p>
+      <p>We turn node &ldquo;Notes&rdquo; from unstructured, human-readable strings into first-class, machine-readable intent objects. This enables robots to dynamically discover, interpret, and implement alternative plans, such as substituting materials on the fly, without human intervention or centralized rescheduling.</p>
       </div>
       </div>
       </div>
@@ -229,7 +229,7 @@
       <div id="sec-3-2" class="paper-subsection">
       <h3>3.2 &middot; The Append-Only Event Log</h3>
       <p>While the graph defines the desired target state, the physical progression of the swarm is captured entirely within an immutable, append-only Event Log. Every state change, node transition, resource allocation, and quality control check is captured as a discrete event.</p>
-      <p>Rather than synchronizing full graph instances across a noisy or latent network, workers exchange compressed, sequential event logs. Every agent within the swarm independently processes this event stream to reconstruct an identical localized &ldquo;materialized view&rdquo; of the global assembly state. This approach ensures strong eventual consistency without requiring a master node or a locking distributed consensus mechanism.</p>
+      <p>Workers synchronize across a noisy or high-latency network by exchanging compressed, sequential event logs. Every agent within the swarm independently processes this event stream to reconstruct an identical localized &ldquo;materialized view&rdquo; of the global assembly state. This approach ensures strong eventual consistency without requiring a master node or a locking distributed consensus mechanism.</p>
       </div>
 
       <div id="sec-3-3" class="paper-subsection">
@@ -310,7 +310,7 @@
 
       <div id="sec-4-2" class="paper-subsection">
       <h3>4.2 &middot; Edge Schema &amp; Dependency Types</h3>
-      <p>Edges represent directional constraints between individual nodes. Rather than defining a simple sequence, edges enforce structural, spatial, and logistical realities.</p>
+      <p>Edges represent directional constraints between individual nodes. Beyond plain ordering, they carry structural, spatial, and logistical meaning.</p>
       <pre class="paper-code">Edge:
   source: "N421"
   target: "N422"
@@ -331,7 +331,7 @@
 
       <div id="sec-5-1" class="paper-subsection">
       <h3>5.1 &middot; Delta-Encoded Graph Revisions</h3>
-      <p>Instead of treating a design change as a completely new structural graph, mutations are isolated as transaction objects called Revisions. A revision explicitly targets a specific structural node or set of nodes, defining a state mutation compiled against a known historical base.</p>
+      <p>A design change is isolated as a transaction object called a Revision. A revision explicitly targets a specific structural node or set of nodes, defining a state mutation compiled against a known historical base.</p>
       <pre class="paper-code">Revision:
   revision_id: "R1837"
   author: "FOREMAN"
@@ -342,12 +342,12 @@
       old: "WHITE"
       new: "RED"
   timestamp: 882500</pre>
-      <p>By decoupling the change into a discrete delta package, the system ensures that workers do not need to pause operations to clear their entire memory buffer. Agents simply apply the delta directly to their localized, in-memory Directed Acyclic Graph (DAG). This approach protects the unchanged segments of the dependency tree, keeping ongoing, unaffected assembly tasks running smoothly across the swarm.</p>
+      <p>By decoupling the change into a discrete delta package, the system ensures that workers do not need to pause operations to clear their entire memory buffer. Agents apply the delta directly to their localized, in-memory Directed Acyclic Graph (DAG). This approach protects the unchanged segments of the dependency tree, keeping ongoing, unaffected assembly tasks running smoothly across the swarm.</p>
       </div>
 
       <div id="sec-5-2" class="paper-subsection">
       <h3>5.2 &middot; The Graph Patch Schema</h3>
-      <p>When a human operator or high-level design intelligence (the Foreman) alters the construction blueprint, the update is broadcast through the network via a Graph Patch. The patch serves as a lightweight wrapper that bundles multiple atomic topological mutations together.</p>
+      <p>When a human operator or high-level design intelligence (the Foreman) alters the construction blueprint, the update is broadcast through the network via a Graph Patch. The patch is a lightweight wrapper that bundles multiple atomic topological mutations together.</p>
       <pre class="paper-code">Patch:
   patch_id: "P1837"
   base_revision: 12
@@ -364,7 +364,7 @@
 
       <div id="sec-5-3" class="paper-subsection">
       <h3>5.3 &middot; Network Propagation and Convergence</h3>
-      <p>When a Graph Patch is injected into the network, it propagates asynchronously across the swarm. Because network packets are highly compressed, containing only the specific array of operations rather than geometric coordinates for the entire structure, transmission times drop significantly.</p>
+      <p>When a Graph Patch is injected into the network, it propagates asynchronously across the swarm. Each packet carries only the array of operations, with no geometry for the rest of the structure.</p>
       <p>If an agent receives a patch whose base_revision is higher than its current local revision index, it recognizes a state gap. The agent then queries its immediate physical neighbors for the missing historical events, stepping through them sequentially until its local DAG matches the updated global revision. This approach keeps the network light while ensuring the entire swarm eventually converges on the same plan.</p>
       </div>
       </section>
@@ -375,8 +375,8 @@
 
       <div id="sec-6-1" class="paper-subsection">
       <h3>6.1 &middot; The Swarm &ldquo;Pheromones&rdquo;</h3>
-      <p>In biological swarms, ants or bees coordinate complex tasks by depositing chemical trails (pheromones) in their physical environment. In the WEAVE architecture, the event stream serves as a digital equivalent.</p>
-      <p>Instead of routing messages to a central server, an agent that completes a task, runs out of material, or encounters a physical blockage immediately generates an event object and appends it to its local log. This event is then pushed out to any peer agents within direct radio or optical line-of-sight.</p>
+      <p>In biological swarms, ants or bees coordinate complex tasks by depositing chemical trails (pheromones) in their physical environment. In the WEAVE architecture, the event stream is the digital equivalent.</p>
+      <p>An agent that completes a task, runs out of material, or encounters a physical blockage immediately generates an event object and appends it to its local log. With no central server involved, the event is pushed directly to any peer agents within direct radio or optical line-of-sight.</p>
       <pre class="paper-code">Event:
   event_id: "E882901"
   node_id: "N421"
@@ -400,7 +400,7 @@
   reserved_by: "Robot17"
   expiration: 883000</pre>
       <p>Upon hearing this event, all neighboring peers update their local materialized views of the reservation table. They will bypass node N421 in their own task selection loops until the reservation is cleared by a NODE_COMPLETE event, or until the system clock passes the expiration timestamp.</p>
-      <p>If Robot17 experiences a critical hardware failure, loses power, or drops communication mid-task, it does not stall the swarm. The reservation naturally expires, the node&rsquo;s status reverts to available, and another active worker seamlessly takes its place. This approach ensures robust fault tolerance without requiring master-node oversight or distributed database locks.</p>
+      <p>If Robot17 experiences a critical hardware failure, loses power, or drops communication mid-task, it does not stall the swarm. The reservation naturally expires, the node&rsquo;s status reverts to available, and another active worker takes its place. Recovery needs no master node and no distributed database locks.</p>
       </div>
       </section>
 
@@ -410,7 +410,7 @@
 
       <div id="sec-7-1" class="paper-subsection">
       <h3>7.1 &middot; The Build-Verify-Continue Pipeline</h3>
-      <p>The architecture enforces a strict Build &rarr; Verify &rarr; Continue workflow loop. An assembly node does not simply mark itself complete and immediately unlock downstream tasks. Instead, the completion of an assembly task triggers the activation of a linked verification task.</p>
+      <p>The architecture enforces a strict Build &rarr; Verify &rarr; Continue workflow loop. Completing an assembly task activates a linked verification task, and only a passed check releases the tasks downstream.</p>
       <p>When a worker (e.g., Robot17) completes a brick placement for node N421, it appends a NODE_COMPLETE event to the log. However, any downstream node connected via a VERIFIES or SUPPORTS edge remains gated. The system requires an explicit verification pass before those structural dependencies resolve.</p>
       </div>
 
@@ -439,7 +439,7 @@
 
       <div id="sec-8-1" class="paper-subsection">
       <h3>8.1 &middot; Resource Tracking Schema</h3>
-      <p>Materials are treated as finite, distributed global pools. Rather than a central inventory database, the status of physical assets is recorded as structured objects that can be queried and modified via the standard event log.</p>
+      <p>Materials are treated as finite, distributed global pools. The status of physical assets is recorded as structured objects that any agent can query and modify through the standard event log.</p>
       <pre class="paper-code">Resource:
   id: "Brick3001_Red"
   available: 42
@@ -485,7 +485,7 @@
 
       <div id="sec-9-2" class="paper-subsection">
       <h3>9.2 &middot; The Oversight Interface</h3>
-      <p>Because human intent is baked directly into the node as a first-class object, the Foreman can seamlessly modify execution rules on the fly without changing the underlying geometric or structural data.</p>
+      <p>Because human intent is baked directly into the node as a first-class object, the Foreman can modify execution rules on the fly without changing the underlying geometric or structural data.</p>
       <p>For instance, if weather conditions deteriorate on-site, a human supervisor can push a graph patch updating a section of nodes to inspection_required: true. As this patch ripples through the swarm, workers immediately adjust their local state machines, routing additional inspection agents to that sector and altering the physical assembly pipeline in real time. This approach ensures that human expertise remains an active, integrated component of the swarm&rsquo;s collective memory.</p>
       </div>
       </section>
@@ -516,7 +516,7 @@
       <p>When an agent hears a neighbor&rsquo;s beacon, it compares the incoming data with its local memory using a simple check:</p>
       <p><strong>Revision matching:</strong> If the beacon&rsquo;s graph_revision matches the local index, the agent moves on to check the events. If the incoming revision is newer, the agent realizes its structural graph is out of date and requests the missing graph patches directly from that neighbor.</p>
       <p><strong>Event log reconciliation:</strong> The agent looks at the recent_events array. If it spots an event ID it hasn&rsquo;t processed yet, it pulls just that specific log segment from the broadcasting peer.</p>
-      <p>Because the system relies on an append-only log structure, catching up is easy. Agents don&rsquo;t need to negotiate complex state changes; they simply pull the missing historical events and run them sequentially to update their local model.</p>
+      <p>Because the system relies on an append-only log structure, catching up is easy. Agents don&rsquo;t need to negotiate complex state changes; they pull the missing historical events and run them sequentially to update their local model.</p>
       </div>
 
       <div id="sec-10-3" class="paper-subsection">
@@ -531,13 +531,13 @@
 
       <div id="sec-11-1" class="paper-subsection">
       <h3>11.1 &middot; The Graph as Collective Memory</h3>
-      <p>The ultimate realization of the <strong>WEAVE</strong> framework shifts the concept of a robotic swarm from a collection of coordinated individuals to a singular, distributed organism. In this model, the Assembly Graph functions as the organism&rsquo;s DNA: an immutable blueprint of what it must become. The append-only Event Log serves as its nervous system, propagating impulses and state mutations across the collective.</p>
+      <p>Taken together, <strong>WEAVE</strong> lets a swarm act as one distributed system. The Assembly Graph is its blueprint: what the structure must become. The append-only Event Log carries every state change across the fleet.</p>
       <p>Because every agent independently reconstructs the global state from the same underlying event stream, the swarm develops a &ldquo;collective memory.&rdquo; No single robot holds the master plan, yet every robot knows exactly where the project stands. If half the swarm is instantly destroyed or disconnected, the remaining agents do not stall or lose orientation; they read the last known state of the log, evaluate open dependencies in the DAG, and continue construction without interruption.</p>
       </div>
 
       <div id="sec-11-2" class="paper-subsection">
       <h3>11.2 &middot; Future Applications: Beyond Terrestrial Construction</h3>
-      <p>While this paper focuses on structural brick assembly, the underlying data topology is inherently generic. Any physical or digital process that can be modeled as a series of dependent state reductions can leverage this architecture.</p>
+      <p>While this paper focuses on structural brick assembly, the underlying data topology is inherently generic. Any physical or digital process that can be modeled as a series of dependent state reductions can use this architecture.</p>
       <p><strong>Planetary colonization:</strong> In high-latency, high-radiation environments like Mars or the Moon, central servers are single points of failure. An architecture of this kind would let autonomous machinery harvest resources, prepare landing pads, and assemble habitats entirely from the bottom up before human arrival.</p>
       <p><strong>Disaster recovery:</strong> Autonomous drone swarms deployed to unstable environments (e.g., collapsed infrastructure) can map paths, clear debris, and drop supplies safely by logging localized topological patches as pathways open or close.</p>
       <p><strong>De-orbiting and space logistics:</strong> Satellites operating in orbital swarms can coordinate the capture and recycling of space debris, managing shared fueling and transport resources without risking communication blackouts with ground control.</p>
