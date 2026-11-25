@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { Director, ORTHO_FOV, curve, type CamKey } from "../src/journey/director";
-import { CAMERA_KEYS } from "../src/journey/choreography";
+import { CAMERA_KEYS } from "../src/journeys/today-timeline";
 
 const D2R = Math.PI / 180;
 

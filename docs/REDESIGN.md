@@ -66,11 +66,11 @@ The renderer is isolated behind `src/journey/stage.ts`, so it can be swapped lat
 - The page scrolls natively. Nothing locks, snaps or holds the page.
 - On the home page, with a fine pointer and no reduced-motion preference, the wheel feeds a damped velocity (Lenis, `lerp` 0.085, wheel only) so the stage moves with mass. Touch, keyboard, scrollbar and anchors stay native; `?scroll=native` turns it off. Reading pages are fully native.
 - `src/journey/progress.ts` maps scroll to the story position `u` (chapter index plus progress) through knots measured from the copy itself. Each boundary u = i sits in the middle of the text-free gap between two chapters' copy, so the copy is the timeline.
-- `src/journey/director.ts` turns `u` into a camera pose: a centripetal Catmull-Rom spline through keys in `choreography.ts`, followed by a critically damped spring. The camera eases; the page never does.
+- `src/journey/director.ts` turns `u` into a camera pose: a centripetal Catmull-Rom spline through keys in `src/journeys/today-timeline.ts`, followed by a critically damped spring. The camera eases; the page never does.
 - A key may carry `ortho` (0..1). The lens narrows toward a 9° long lens while the camera dollies back along its own axis, so the subject holds its size and the perspective drains out (a dolly zoom). The exploded worker (02) sits at 0.9, the graph (04) at 0.55. `tests/director.test.ts` checks the size invariant.
-- `src/journey/orbit.ts` adds reader control on top: dragging the stage orbits the look target with inertia (touch drags keep to yaw so a swipe still scrolls; pinch zooms), and the `.view-controls` bar gives the same from buttons and arrow keys. `T.orbit` in `engine.ts` says where the story allows it; outside those spans the offset relaxes back to the authored shot.
+- `src/journey/orbit.ts` adds reader control on top: dragging the stage orbits the look target with inertia (touch drags keep to yaw so a swipe still scrolls; pinch zooms), and the `.view-controls` bar gives the same from buttons and arrow keys. `T.orbit` (the journey definition's `orbit`) says where the story allows it; outside those spans the offset relaxes back to the authored shot.
 
-**Single source of state.** Every visual parameter is a pure function of `u` (`T` in `engine.ts`): daylight, studio, explode, graph morph, blackout, HUD. The build itself is a pure function of tape time. So scrolling backwards un-builds exactly, and any frame can be re-rendered as a still.
+**Single source of state.** Every visual parameter is a pure function of `u` (`T` in `src/journeys/today-timeline.ts`): daylight, studio, explode, graph morph, blackout, HUD. The build itself is a pure function of tape time. So scrolling backwards un-builds exactly, and any frame can be re-rendered as a still.
 
 **Copy** lives in semantic HTML (`site/index.html`). The engine only reads it and mirrors it, so the site reads fully without JavaScript.
 

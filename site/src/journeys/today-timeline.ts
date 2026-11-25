@@ -1,4 +1,31 @@
-import type { CamKey } from "./director";
+import { curve, type CamKey } from "../journey/director";
+
+/** The "today" journey's timeline: the seven chapters of the hall, the
+ * worker, the graph and the Moon. Every visual parameter is a function of u.
+ * Light/dark turns sit inside u in [i - 0.08, i + 0.08] (progress.TURN),
+ * the stretch of scroll at a chapter boundary with no copy in view. */
+export const T = {
+  daylight: curve([[0, 1], [0.92, 1], [1.08, 0], [2.92, 0], [3.08, 1], [3.92, 1], [4.08, 0], [5.985, 0], [6, 1]]),
+  studio: curve([[0.92, 0], [1.08, 1], [2.92, 1], [3.08, 0]]),
+  explode: curve([[2.1, 0], [2.44, 1], [2.68, 1], [2.9, 0]]),
+  /** The closing chapter: the sun clears the horizon inside the turn, with
+   * no copy in view; `glory` is the rest, as it climbs and the hall fills. */
+  dawn: curve([[5.985, 0], [6.1, 1]]),
+  glory: curve([[6.06, 0], [7, 1]]),
+  finale: curve([[6.12, 0], [6.6, 1]]),
+  lines: curve([[3, 0], [3.14, 1], [3.86, 1], [3.94, 0]]),
+  graph: curve([[3.9, 0], [4.36, 1], [4.86, 1], [4.95, 0]]),
+  blackout: curve([[4.84, 0], [4.95, 1], [5.05, 0], [5.9, 0], [5.96, 1], [5.985, 1], [6.04, 0]]),
+  hud: (u: number) => (u > 3.1 && u < 3.9 ? 1 : 0),
+  drift: curve([[0, 1], [0.6, 0.4], [1.4, 0.6], [2.0, 0], [3.0, 0], [6.2, 0.6]]),
+  orbit: curve([
+    [1.15, 0], [1.5, 1], [2.85, 1], [3.0, 0],
+    [3.12, 0], [3.3, 1], [3.8, 1], [3.92, 0],
+    [4.3, 0], [4.45, 1], [4.86, 1], [4.95, 0],
+    [5.15, 0], [5.35, 1], [5.8, 1], [5.94, 0],
+    [6.12, 0], [6.3, 1],
+  ]),
+};
 
 /** Where the hero robot parks: front-left of the plinth, turned toward the
  * opening camera. Heading follows the robot convention (forward = +X local,

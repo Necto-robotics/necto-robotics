@@ -134,6 +134,11 @@ export default defineConfig(({ command }) => ({
         technical: resolve(import.meta.dirname, "technical.html"),
         devlog: resolve(import.meta.dirname, "devlog.html"),
       },
+      // The renderer libraries get their own chunk, so the engine and each
+      // journey's chunk can be measured against their budgets.
+      output: {
+        advancedChunks: { groups: [{ name: "three", test: /node_modules[\\/](three|postprocessing)[\\/]/ }] },
+      },
     },
   },
 }));

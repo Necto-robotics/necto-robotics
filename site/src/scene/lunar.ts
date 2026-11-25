@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { loadGLB } from "./assets";
 import { Robot, POSES, lerpPose } from "./robot";
+import { disposeTree } from "./kit";
+import type { SceneCtx, SceneHandle } from "../journey/types";
 
 /** Chapter 05 (concept): the same robots, scaled up, assembling a low
  * modular ring on a lunar plain. Built procedurally at runtime: terrain
@@ -71,13 +73,24 @@ function height(x: number, z: number): number {
   return h * flat - 0.05 * (1 - flat);
 }
 
+/** The lunar chapter as a scene slot. Everything under its scene is its own,
+ * robots included, so it can be freed when the reader is far away. */
+export async function loadLunar(ctx: SceneCtx): Promise<SceneHandle> {
+  const realm = await createLunar({ tier: ctx.tier, renderer: ctx.stage.renderer });
+  return {
+    scene: realm.scene,
+    update() {},
+    late: ({ u, time, dt, cut }) => realm.update(u, time, dt, ctx.stage.camera, cut),
+    dispose: () => disposeTree(realm.scene),
+  };
+}
+
 export async function createLunar(opts: {
-  robotTemplate: THREE.Object3D;
   tier: "high" | "mid" | "low";
   renderer: THREE.WebGLRenderer;
 }): Promise<LunarRealm> {
-  const lod = await loadGLB("worker-lod.glb").catch(() => null);
-  const template = lod?.scene ?? opts.robotTemplate;
+  const lod = await loadGLB("worker-lod.glb").catch(() => loadGLB("worker.glb"));
+  const template = lod.scene;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x000000);
   const shadows = opts.tier !== "low";

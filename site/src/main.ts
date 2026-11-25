@@ -28,7 +28,11 @@ if (!report.webgl) {
   toStatic(report.reasons.join(", "));
   initChapterIndex(null);
 } else {
-  import("./journey/engine")
-    .then(({ mountJourney }) => mountJourney(report))
+  // The page names its journey; both chunks load in parallel.
+  const journeys = { today: () => import("./journeys/today").then((m) => m.today) };
+  const id = document.querySelector<HTMLElement>(".stage")?.dataset.journey ?? "today";
+  const pick = journeys[id as keyof typeof journeys] ?? journeys.today;
+  Promise.all([import("./journey/engine"), pick()])
+    .then(([{ mountJourney }, def]) => mountJourney(def, report))
     .catch(toStatic);
 }
