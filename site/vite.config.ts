@@ -35,7 +35,7 @@ function serveLegacyAssets(): Plugin {
       // Dev-only verification endpoint: the page POSTs base64 frames here so
       // captures land on disk without huge strings crossing tool boundaries.
       // Whitelist, not a path: `dir` arrives from the page, and this writes files.
-      const CAPTURE_DIRS = new Set(["captures", "public/media/stills"]);
+      const CAPTURE_DIRS = new Set(["captures", "captures/frames", "tests/baseline", "public/media/stills"]);
       server.middlewares.use("/__capture", (req, res) => {
         const params = new URL(req.url ?? "/", "http://x").searchParams;
         const name = (params.get("name") ?? "capture").replace(/[^a-z0-9_-]/gi, "");

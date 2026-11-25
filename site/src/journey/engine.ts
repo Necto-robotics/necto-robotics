@@ -314,7 +314,7 @@ export async function mountJourney(report: TierReport): Promise<void> {
       if (controls) controls.hidden = !on;
       stageEl.toggleAttribute("data-orbit", on);
     }
-    director.update(u, blackout > 0.85 ? 0 : dt, camera, T.drift(u), orbit.offset, allow);
+    director.update(u, blackout > 0.85 ? 0 : dt, camera, uOverride !== null ? 0 : T.drift(u), orbit.offset, allow);
 
     // Lunar realm swaps the whole scene while it is on screen.
     if (u > 4.4) ensureLunar();
@@ -378,6 +378,29 @@ export async function mountJourney(report: TierReport): Promise<void> {
       release() {
         uOverride = null;
         fixedTime = null;
+      },
+      /** Regression frames: local u 0, 0.35, 0.7 of every chapter, settled. */
+      async frames(dir: "tests/baseline" | "captures/frames" = "captures/frames") {
+        ensureLunar();
+        while (!lunar) await new Promise((r) => setTimeout(r, 100));
+        const out: string[] = [];
+        for (let i = 0; i < progress.chapters.length; i++) {
+          for (const t of [0, 0.35, 0.7]) {
+            const u = i + t;
+            uOverride = u;
+            fixedTime = time = 0;
+            ambientTau = T0;
+            director.cut = false;
+            renderFrame(u, 0);
+            renderFrame(u, 0);
+            const name = `ch${i}-${String(Math.round(t * 100)).padStart(2, "0")}`;
+            await captureCanvas(name, canvas, { dir, quality: 0.95 });
+            out.push(name);
+          }
+        }
+        director.cut = report.reducedMotion;
+        uOverride = fixedTime = null;
+        return out;
       },
       async stills() {
         const keys: [string, number][] = [
