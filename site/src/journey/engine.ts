@@ -156,14 +156,18 @@ export async function mountJourney(def: JourneyDef, report: TierReport): Promise
     governor.sample(dt);
   };
 
-  const renderFrame = (u: number, dt: number) => {
+  /** `quiet` renders u with the camera snapped and leaves the page alone:
+   * no scheme, chapter marker, orbit controls or overlays. */
+  const renderFrame = (u: number, dt: number, quiet = false) => {
     const blackout = def.blackout(u);
     const chapter = progress.chapters[Math.min(progress.chapters.length - 1, Math.floor(u))];
 
-    // Scheme follows what the reader actually sees.
-    const scheme = def.scheme(u);
-    if (document.documentElement.dataset.scheme !== scheme) document.documentElement.dataset.scheme = scheme;
-    setChapter(chapter?.id ?? "open");
+    if (!quiet) {
+      // Scheme follows what the reader actually sees.
+      const scheme = def.scheme(u);
+      if (document.documentElement.dataset.scheme !== scheme) document.documentElement.dataset.scheme = scheme;
+      setChapter(chapter?.id ?? "open");
+    }
 
     const live = slots.filter((s) => s.handle && near(s.def, u, 0)).map((s) => s.handle!);
     const f: FrameState = { u, dt, time, cut: director.cut, picking: dt > 0 && !orbit.active };
@@ -171,28 +175,45 @@ export async function mountJourney(def: JourneyDef, report: TierReport): Promise
 
     // Camera: the authored shot, then whatever the reader has turned it by.
     // Snap through the blackouts: the realm changes while the screen is dark.
-    const allow = labSlot ? 1 : uOverride !== null ? 0 : def.orbit(u);
-    orbit.update(dt, allow);
-    const on = allow > 0.5;
-    if (on !== orbitOn) {
-      orbitOn = on;
-      if (controls) controls.hidden = !on;
-      stageEl.toggleAttribute("data-orbit", on);
+    const allow = quiet ? 0 : labSlot ? 1 : uOverride !== null ? 0 : def.orbit(u);
+    if (!quiet) {
+      orbit.update(dt, allow);
+      const on = allow > 0.5;
+      if (on !== orbitOn) {
+        orbitOn = on;
+        if (controls) controls.hidden = !on;
+        stageEl.toggleAttribute("data-orbit", on);
+      }
     }
-    const drift = uOverride !== null ? 0 : def.drift(u);
+    const drift = quiet || uOverride !== null ? 0 : def.drift(u);
     director.update(u, blackout > 0.85 ? 0 : dt, camera, drift, orbit.offset, allow);
 
     f.cut = director.cut;
-    for (const h of live) h.late?.(f);
+    if (!quiet) for (const h of live) h.late?.(f);
 
     // The last live scene is the one on screen.
     const shown = live[live.length - 1];
     stage.setAir(shown?.air?.() ?? null, time);
     stage.render(shown?.scene ?? stage.scene);
-    canvas.style.filter = blackout > 0.001 ? `brightness(${1 - blackout})` : "";
+    if (!quiet) canvas.style.filter = blackout > 0.001 ? `brightness(${1 - blackout})` : "";
+  };
+
+  // A first visit compiles each chapter's shaders the first time it comes
+  // into view, which stalls the scroll for up to half a second. Render the
+  // loaded scenes once across the journey behind the poster instead, a few
+  // samples per frame so the page stays responsive.
+  // The step is fine enough to catch brief overlaps, such as the fleet still
+  // on screen as the graph's light comes up.
+  const warm = async () => {
+    const end = Math.max(...slots.flatMap((s) => s.def.spans.map(([, b]) => b)));
+    for (let i = 0; i / 20 <= end; i++) {
+      renderFrame(i / 20, 0, true);
+      if (i % 4 === 3) await new Promise(requestAnimationFrame);
+    }
   };
 
   // First frame matches the poster; then fade the canvas in over it.
+  if (!labSlot) await warm();
   renderFrame(uOverride ?? progress.update(), 0);
   stageEl.toggleAttribute("data-live", true);
   renderer.setAnimationLoop(frame);

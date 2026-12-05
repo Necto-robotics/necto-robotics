@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Concept, GraphRealm } from "../scene/graph";
+import { placeTag } from "./tag-place";
 
 /** Chapter 04: labels on the graph's concepts, synced with the concept list
  * in the copy. Pressing a concept focuses it in 3D; hovering an element in
@@ -82,7 +83,7 @@ export class ConceptTags {
       this.v.project(this.camera);
       const x = (this.v.x * 0.5 + 0.5) * w;
       const y = (-this.v.y * 0.5 + 0.5) * h;
-      t.style.transform = `translate(${x + 10}px, ${y}px) translate(0, -50%)`;
+      placeTag(t, x, y, w, false);
     }
   }
 }

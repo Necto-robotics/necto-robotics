@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Robot } from "../scene/robot";
+import { placeTag } from "./tag-place";
 
 /** Chapter 02: labels on the exploded hero, wired both ways to the parts
  * list in the copy. Pressing a list button (or hovering a part in 3D)
@@ -115,11 +116,7 @@ export class PartTags {
       this.v.project(this.camera);
       const x = (this.v.x * 0.5 + 0.5) * w;
       const y = (-this.v.y * 0.5 + 0.5) * h;
-      const left = LEFT.has(part);
-      t.dataset.side = left ? "left" : "right";
-      t.style.transform = left
-        ? `translate(${x - 10}px, ${y}px) translate(-100%, -50%)`
-        : `translate(${x + 10}px, ${y}px) translate(0, -50%)`;
+      placeTag(t, x, y, w, LEFT.has(part));
     }
   }
 }
