@@ -192,8 +192,6 @@ Not done: the low sun does not cast the columns' shadows on the hall, and the fl
 - **Model scale:** the car model is shown at 2.2× real size so its progress reads from a distance. Its graph, build order and timing are real.
 - **The fleet build** replays the WEAVE protocol rules over the real graph (`tools/lib/journey-lib.mjs`). It is not a recording of the ROS simulation. It is labeled Visualization.
 - **Robots don't avoid each other:** each one keeps to its own lane by design, so none is needed.
-- **The dev log stops at June 2026.** The vault's Dev Log has newer entries, some of which name hardware products, so they need rewriting under the no-brand-names rule before publishing.
-- **White paper prose** is unchanged. §4.1 says "Mission Graph" where the rest says "Assembly Graph".
-- **Architecture explorer:** its per-node detail copy is still unwritten. The panel now shows each node's one-line summary instead of the placeholders.
+- **Architecture explorer:** every node now has detail copy from the vault, and nodes that are not part of the current design (SLAM, RL Environments) say so. The layer structure itself predates the vault's four-layer architecture and has not been redrawn.
 - **Not yet tested:** real phones, Safari and Firefox. Testing so far used Chromium device emulation.
 - **Captured stills** reflect the development GPU. Fonts load from the bundle, so captures and production typography now match.

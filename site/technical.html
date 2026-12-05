@@ -281,7 +281,7 @@
 
       <div id="sec-4-1" class="paper-subsection">
       <h3>4.1 &middot; Node Schema Definition</h3>
-      <p>Every vertex within the Mission Graph is an explicit, version-controlled declaration of a physical task. The primary structural novelty of the node schema is the absolute decoupling of operational intent from its physical execution state.</p>
+      <p>Every vertex within the Assembly Graph is an explicit, version-controlled declaration of a physical task. The primary structural novelty of the node schema is the absolute decoupling of operational intent from its physical execution state.</p>
       <pre class="paper-code">Node:
   id: "N421"
   type: "ASSEMBLY_OPERATION"
@@ -521,7 +521,7 @@
 
       <div id="sec-10-3" class="paper-subsection">
       <h3>10.3 &middot; Reconstructing the Materialized View</h3>
-      <p>Every worker independently builds its own Materialized View of the project from the exact same underlying event stream. The agent takes the base blueprint (the Mission Graph), applies any incoming graph patches, and plays back the event log to figure out exactly what is happening across the site right now.</p>
+      <p>Every worker independently builds its own Materialized View of the project from the exact same underlying event stream. The agent takes the base blueprint (the Assembly Graph), applies any incoming graph patches, and plays back the event log to figure out exactly what is happening across the site right now.</p>
       <p>This approach removes the need to store or transmit a massive global state database. Everything an agent needs to know to make its next decision (which tasks are open, who has reserved what, and where materials are running low) is reconstructed on the fly from the event log.</p>
       </div>
       </section>
